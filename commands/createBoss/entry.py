@@ -422,7 +422,6 @@ def command_execute(args: adsk.core.CommandEventArgs):
         pending_sketches_grouped = False
 
         generation_result: BossGenerationResult = generate_bosses(context, points)
-        created_bodies = generation_result.bodies
         pending_sketches = generation_result.sketches
 
         sketches_grouped, sketches_reason = _group_new_sketches(pending_component, pending_sketches)
@@ -433,7 +432,7 @@ def command_execute(args: adsk.core.CommandEventArgs):
 
         # Grouping is deferred to destroy, when timeline objects are committed.
         pending_group_enabled = True
-        futil.log(f'{CMD_NAME}: Created {len(created_bodies)} screw boss(es).')
+        futil.log(f'{CMD_NAME}: Created {len(points)} screw boss(es).')
     except Exception as ex:
         futil.handle_error('createBoss.command_execute')
         ui.messageBox(f'Screw Boss failed: {ex}')

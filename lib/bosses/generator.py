@@ -43,12 +43,24 @@ def _configure_helper_sketch(sketch: adsk.fusion.Sketch, name: str):
 
 
 def _profile_for_circle(sketch: adsk.fusion.Sketch, circle: adsk.fusion.SketchCircle) -> adsk.fusion.Profile:
+    match = None
     for profile in sketch.profiles:
-        for loop in profile.profileLoops:
-            for curve in loop.profileCurves:
-                if curve.sketchEntity == circle:
-                    return profile
-    raise RuntimeError('Could not resolve profile from sketch circle.')
+        # A face-backed sketch can also contain a surrounding profile that
+        # uses this circle as a hole. Only accept the disk bounded by the circle.
+        loops = profile.profileLoops
+        if loops.count != 1:
+            continue
+        loop = loops.item(0)
+        curves = loop.profileCurves
+        if not loop.isOuter or curves.count != 1 or curves.item(0).sketchEntity != circle:
+            continue
+        if match is not None:
+            raise RuntimeError('More than one disk profile matches a boss circle.')
+        match = profile
+
+    if match is None:
+        raise RuntimeError('Could not find an intact disk profile for a boss circle. Check for overlapping circles or face edges.')
+    return match
 
 
 def _create_extrude(
